@@ -27,22 +27,34 @@ jobs:
           pip install -e .
           pip install pyinstaller
 
-      - name: Build with PyInstaller (Windows)
+      - name: Build (Windows .exe)
         if: matrix.os == 'windows-latest'
         run: |
           pyinstaller --onefile --name ads-mcp-server-windows src/ads_mcp_server/server.py
 
-      - name: Build with PyInstaller (Mac)
+      - name: Build (Mac .dmg)
         if: matrix.os == 'macos-latest'
         run: |
-          pyinstaller --onefile --name ads-mcp-server-mac src/ads_mcp_server/server.py
+          pyinstaller --onefile --name ads-mcp-server src/ads_mcp_server/server.py
+          mkdir -p dmg_src
+          cp dist/ads-mcp-server dmg_src/
+          hdiutil create -volname ads-mcp-server -srcfolder dmg_src -ov -format UDZO dist/ads-mcp-server-macos.dmg
 
-      - name: Build with PyInstaller (Linux)
+      - name: Build (Linux .deb)
         if: matrix.os == 'ubuntu-latest'
         run: |
-          pyinstaller --onefile --name ads-mcp-server-linux src/ads_mcp_server/server.py
+          pyinstaller --onefile --name ads-mcp-server src/ads_mcp_server/server.py
+          mkdir -p package/usr/local/bin
+          cp dist/ads-mcp-server package/usr/local/bin/
+          mkdir -p package/DEBIAN
+          echo "Package: ads-mcp-server" > package/DEBIAN/control
+          echo "Version: 1.0.1" >> package/DEBIAN/control
+          echo "Architecture: amd64" >> package/DEBIAN/control
+          echo "Maintainer: AI Ads Team" >> package/DEBIAN/control
+          echo "Description: AI Ads Assistant (MCP Server)" >> package/DEBIAN/control
+          dpkg-deb --build package dist/ads-mcp-server-linux.deb
 
-      - name: Upload binaries to Release
+      - name: Upload assets to GitHub Release
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
