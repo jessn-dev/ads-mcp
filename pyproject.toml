@@ -1,0 +1,20 @@
+[project]
+name = "ads-mcp-server"
+version = "0.1.0"
+description = "MCP Server for Facebook, LinkedIn, Bing, and Google Ads"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.0.0",
+    "google-ads>=23.1.0",
+    "facebook-business>=20.0.0",
+    "pandas>=2.0.0",
+    "python-dotenv>=1.0.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+ads-mcp-server = "ads_mcp_server.server:main"
