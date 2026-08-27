@@ -10,7 +10,7 @@ It allows you to simply chat with your AI to pull campaign insights, get recomme
 
 You do not need to know how to code to install this! We have created a simple "One-Click" installer that does everything for you.
 
-1. **Download this folder** to your computer.
+1. **Download this folder** to your computer. (On the GitHub page, click the green **"Code"** button and select **"Download ZIP"**. Once downloaded, double-click the ZIP file to extract it, and open that folder).
 2. If you are on a **Mac**: Double-click the file named `install_mac.command`.
 3. If you are on **Windows**: Double-click the file named `install_windows.bat`.
 

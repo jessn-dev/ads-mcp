@@ -134,6 +134,20 @@ async def create_campaign(platform: str, brief_guidance: str) -> str:
     return f"Successfully drafted a {platform.capitalize()} campaign based on brief: '{brief_guidance}'. Pending user review. Consider using export_campaign_draft to save this for the user."
 
 def main():
+    import sys
+    
+    # If it's a frozen executable and 'run' is not in the arguments, it means the user double-clicked it.
+    # So we should run the installation setup!
+    if getattr(sys, 'frozen', False) and "run" not in sys.argv:
+        print("==========================================")
+        print(" Ads AI Assistant - Setup")
+        print("==========================================")
+        print("Starting installation...")
+        import setup_claude
+        setup_claude.do_setup()
+        input("\nPress Enter to exit...")
+        sys.exit(0)
+        
     mcp.run()
 
 if __name__ == "__main__":

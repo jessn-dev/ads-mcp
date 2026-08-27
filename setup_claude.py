@@ -15,14 +15,13 @@ def get_claude_desktop_config_path():
     else:
         return None
 
-def configure_claude_desktop(python_exe, project_root):
+def configure_claude_desktop(command_path, args, env_dict):
     config_path = get_claude_desktop_config_path()
     
     if not config_path or not config_path.parent.exists():
         print("Claude Desktop app data folder not found. Skipping Claude Desktop setup.")
         return False
 
-    # Ensure config file exists
     if not config_path.exists():
         config_data = {"mcpServers": {}}
     else:
@@ -37,24 +36,19 @@ def configure_claude_desktop(python_exe, project_root):
     if "mcpServers" not in config_data:
         config_data["mcpServers"] = {}
 
-    # Add our server to the config
     config_data["mcpServers"]["ads-mcp-server"] = {
-        "command": python_exe,
-        "args": ["-m", "ads_mcp_server.server"],
-        "env": {
-            "PYTHONPATH": str(project_root / "src")
-        }
+        "command": command_path,
+        "args": args,
+        "env": env_dict
     }
 
-    # Write back to file
     with open(config_path, "w") as f:
         json.dump(config_data, f, indent=2)
 
     print("Successfully added ads-mcp-server to Claude Desktop configuration!")
     return True
 
-def configure_claude_cli(python_exe, project_root):
-    # Check if claude CLI is installed globally
+def configure_claude_cli(command_path, args, env_dict):
     claude_path = shutil.which("claude")
     if not claude_path:
         print("Claude CLI ('claude' command) not found on PATH. Skipping Claude CLI setup.")
@@ -62,12 +56,10 @@ def configure_claude_cli(python_exe, project_root):
         
     print("Found Claude CLI! Configuring...")
     try:
-        # Run the claude mcp add command
         env_vars = os.environ.copy()
-        env_vars["PYTHONPATH"] = str(project_root / "src")
+        env_vars.update(env_dict)
         
-        # We use the absolute path to the venv python to ensure the CLI runs the correct environment
-        cmd = [claude_path, "mcp", "add", "ads-mcp-server", "--", python_exe, "-m", "ads_mcp_server.server"]
+        cmd = [claude_path, "mcp", "add", "ads-mcp-server", "--", command_path] + args
         subprocess.run(cmd, env=env_vars, check=True, capture_output=True)
         print("Successfully added ads-mcp-server to Claude CLI!")
         return True
@@ -78,22 +70,36 @@ def configure_claude_cli(python_exe, project_root):
         print(f"An error occurred while configuring Claude CLI: {e}")
         return False
 
-def main():
-    # Get absolute paths for the python executable and the server script
-    project_root = Path(__file__).parent.resolve()
-    
-    if platform.system() == "Windows":
-        python_exe = str(project_root / "venv" / "Scripts" / "python.exe")
-    else:
-        python_exe = str(project_root / "venv" / "bin" / "python")
-
+def do_setup():
     print("Configuring AI Clients...")
-    desktop_success = configure_claude_desktop(python_exe, project_root)
-    cli_success = configure_claude_cli(python_exe, project_root)
+    
+    # Check if we are running as a compiled PyInstaller executable
+    if getattr(sys, 'frozen', False):
+        command_path = sys.executable
+        args = ["run"]
+        env_dict = {}
+        print(f"Running as compiled executable: {command_path}")
+    else:
+        # Running from source python script
+        project_root = Path(__file__).parent.resolve()
+        
+        if platform.system() == "Windows":
+            command_path = str(project_root / "venv" / "Scripts" / "python.exe")
+        else:
+            command_path = str(project_root / "venv" / "bin" / "python")
+            
+        args = ["-m", "ads_mcp_server.server"]
+        env_dict = {"PYTHONPATH": str(project_root / "src")}
+        print(f"Running from source: {command_path}")
+
+    desktop_success = configure_claude_desktop(command_path, args, env_dict)
+    cli_success = configure_claude_cli(command_path, args, env_dict)
     
     if not desktop_success and not cli_success:
         print("\nNote: We couldn't find an automatic way to configure your AI client.")
         print("Please refer to the README.md to configure it manually.")
+    else:
+        print("\nSetup complete! You can now restart Claude Desktop/CLI.")
 
 if __name__ == "__main__":
-    main()
+    do_setup()
